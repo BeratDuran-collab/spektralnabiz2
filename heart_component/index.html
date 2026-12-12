@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="color-scheme" content="dark">
+  <title>Spektral Nabız · Zeta BioCore</title>
+  <style>
+    :root{color-scheme:dark;--silver:#dce3ed;--muted:#8995a5;--cyan:#48c8ee;--violet:#9b82ef;--rose:#e76eb6}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;min-height:100%;background:transparent;color:#dfe6ef;font-family:Inter,Manrope,Arial,sans-serif}
+    .shell{position:relative;overflow:hidden;min-height:560px;border:1px solid #7f8998;border-radius:14px;background:radial-gradient(ellipse at 50% 43%,#172235 0%,#0b1019 38%,#05070b 76%),linear-gradient(145deg,#20252c,#080a0d);box-shadow:inset 0 1px 0 #ffffff20,0 22px 55px #000b}
+    .shell:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;background:repeating-linear-gradient(113deg,transparent 0 4px,#c7d2e0 5px,transparent 6px 10px);mask-image:linear-gradient(125deg,#000,transparent 52%,#000)}
+    .head{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px 8px}
+    .kicker{font-size:9px;letter-spacing:.27em;color:#aeb9c8;text-transform:uppercase}
+    .heading{margin-top:5px;font-size:17px;letter-spacing:.06em;font-weight:500;color:#edf2f8}
+    .head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .status{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #626d7d;border-radius:3px;background:linear-gradient(145deg,#242a32,#11151b);font-size:9px;letter-spacing:.12em;color:#cad3df;white-space:nowrap}
+    .led{width:6px;height:6px;border-radius:50%;background:#7d8998;box-shadow:0 0 8px #dce3ed66}
+    .status.live .led{background:#67d8c1;box-shadow:0 0 9px #67d8c1}
+    .status.test .led{background:#e9b76f;box-shadow:0 0 9px #e9b76f}
+    .stage{position:relative;height:405px;isolation:isolate;overflow:hidden;margin:0 9px;touch-action:none;cursor:grab;outline:none}
+    .stage.dragging{cursor:grabbing}
+    #scene{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block}
+    .hud{position:absolute;z-index:3;top:14%;width:155px;pointer-events:none;font-family:ui-monospace,Consolas,monospace}
+    .hud.left{left:2.2%;text-align:left;border-left:1px solid #8ca4c477;padding-left:10px}
+    .hud.right{right:2.2%;text-align:right;border-right:1px solid #8ca4c477;padding-right:10px}
+    .hud span{display:block;font-size:8px;letter-spacing:.18em;color:#91a1b4;line-height:1.8}
+    .hud b{display:block;font-size:14px;letter-spacing:.08em;color:#e1e9f4;font-weight:500}
+    .hud small{font-size:8px;color:#77869a;letter-spacing:.1em}
+    .side-note{font-size:8px;color:#8795a7;letter-spacing:.12em;text-align:center;position:relative;z-index:4;margin:2px 0 8px}
+    .telemetry{position:relative;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 17px 13px}
+    .tile{min-width:0;border:1px solid #46515f;background:linear-gradient(150deg,#1b222bdf,#0a0e14ed);padding:9px 11px;box-shadow:inset 0 1px 0 #ffffff10}
+    .tile span{display:block;color:#8f9dae;font-size:8px;letter-spacing:.16em;white-space:nowrap}
+    .tile b{display:block;color:#e5ecf5;font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:500;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .foot{position:relative;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0 18px 13px;color:#7e8a99;font-size:8px;letter-spacing:.09em}
+    .foot strong{font-weight:400;color:#abb8c8}
+    .intro{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(circle at center,#172236f5,#05070bf9 68%);transition:opacity .32s ease,visibility .32s ease}
+    .intro.hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .intro-inner{text-align:center;max-width:80%}
+    .intro-line{height:1px;width:min(220px,50vw);margin:12px auto;background:linear-gradient(90deg,transparent,#81d5f3,#9a82e5,transparent);animation:introLine 1.2s ease both}
+    .intro-title{font:500 20px Georgia,serif;letter-spacing:.27em;color:#dfe8f5;animation:introText 1s .2s both}
+    .intro-sub{margin-top:8px;color:#8f9db1;font-size:8px;letter-spacing:.24em;animation:introText 1s .35s both}
+    .skip{margin-top:22px;background:linear-gradient(145deg,#242a32,#10141a);color:#aab5c5;border:1px solid #586779;border-radius:3px;padding:7px 12px;font-size:9px;letter-spacing:.12em;cursor:pointer}
+    @keyframes introLine{from{width:0;opacity:0}to{opacity:1}}
+    @keyframes introText{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:700px){.shell{min-height:500px}.head{padding:13px 12px 6px;align-items:flex-start}.heading{font-size:14px}.kicker{font-size:8px}.head-right{gap:5px}.status{font-size:7px;padding:5px 7px}.stage{height:335px;margin:0}.hud{top:8%;width:92px}.hud.left{left:1.5%;padding-left:6px}.hud.right{right:1.5%;padding-right:6px}.hud b{font-size:11px}.hud span,.hud small{font-size:7px}.telemetry{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 10px 10px;gap:6px}.tile{padding:7px 8px}.tile b{font-size:13px}.foot{padding:0 11px 12px;font-size:7px}.side-note{font-size:7px}}
+    @media(max-width:390px){.stage{height:305px}.hud{width:75px}.hud b{font-size:10px}.head-right .status:nth-child(2){display:none}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.001ms!important}}
+  </style>
+</head>
+<body>
+  <section class="shell" aria-label="Spektral Nabız etkileşimli holografik kalp görselleştirmesi">
+    <header class="head">
+      <div><div class="kicker">ZETA · HOLOGRAPHIC BIOMETRIC CORE</div><div class="heading">Anatomik Kalp Görselleştirmesi</div></div>
+      <div class="head-right">
+        <div class="status" id="sourceStatus"><i class="led"></i><span>VERİ BEKLENİYOR</span></div>
+        <div class="status"><i class="led"></i><span>360° ETKİLEŞİMLİ</span></div>
+      </div>
+    </header>
+    <div class="stage" id="stage" tabindex="0" role="application" aria-label="Kalbi sürükleyerek döndürün, tekerlek veya yakınlaştırma hareketiyle ölçeğini değiştirin">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="hud left"><span>HEART RATE</span><b id="hudBpm">N/A</b><small id="hudSource">NO SIGNAL</small></div>
+      <div class="hud right"><span>FREQUENCY</span><b id="hudFrequency">N/A</b><small id="hudSignal">BIOLOGICAL DATA</small></div>
+    </div>
+    <div class="side-note">SÜRÜKLE: 360° DÖNDÜR · TEKERLEK / İKİ PARMAK: YAKINLAŞTIR · OTOMATİK DÖNÜŞ</div>
+    <div class="telemetry">
+      <div class="tile"><span>HEART RATE</span><b id="tileBpm">N/A</b></div>
+      <div class="tile"><span>RHYTHM STATUS</span><b id="tileRhythm">N/A</b></div>
+      <div class="tile"><span>SIGNAL</span><b id="tileSignal">BEKLENİYOR</b></div>
+      <div class="tile"><span>FREQUENCY</span><b id="tileFrequency">N/A</b></div>
+    </div>
+    <footer class="foot"><span><strong>VISUAL PULSE</strong> · BPM ile senkron parlaklık vurgusu; anatomik kasılma simülasyonu değildir.</span><span id="modelLabel">PROSEDÜREL 3D GÖRSELLEŞTİRME</span></footer>
+    <div class="intro" id="intro">
+      <div class="intro-inner"><div class="kicker">BIOMETRIC SYSTEM INITIALIZING</div><div class="intro-line"></div><div class="intro-title">SPEKTRAL NABIZ</div><div class="intro-sub">ZETA BIOCORE · TÜBİTAK 2204-A</div><button class="skip" type="button" id="skipIntro">ATLA</button></div>
+    </div>
+  </section>
+<script>
+'use strict';
+const stage=document.getElementById('stage');
+const canvas=document.getElementById('scene');
+const ctx=canvas.getContext('2d',{alpha:true});
+const intro=document.getElementById('intro');
+const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let args={},yaw=-.22,pitch=-.08,zoom=1,drag=null,lastPointer=null,autoRotate=!reduceMotion,frame=0,lastTime=0,bpm=null,valid=false,source='VERİ BEKLENİYOR';
+let viewW=0,viewH=0,dpr=1;
+function setHeight(h){window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:h},'*')}
+function startIntro(){
+  try{if(sessionStorage.getItem('sn_biocore_intro')==='1'){intro.classList.add('hidden');return}}catch(e){}
+  const close=()=>{intro.classList.add('hidden');try{sessionStorage.setItem('sn_biocore_intro','1')}catch(e){}};
+  document.getElementById('skipIntro').addEventListener('click',close,{once:true});
+  if(!reduceMotion)setTimeout(close,1350);else close();
+}
+startIntro();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function project(p){
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
+  const x=p[0]*cy-p[2]*sy,z0=p[0]*sy+p[2]*cy;
+  const y=p[1]*cx-z0*sx,z=p[1]*sx+z0*cx;
+  const perspective=3.65/(3.65-z);
+  const scale=Math.min(viewW,viewH)*.47*zoom*perspective;
+  return {x:viewW*.5+x*scale,y:viewH*.53-y*scale,z};
+}
+function heartOutline(t){
+  const x=16*Math.pow(Math.sin(t),3);
+  const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+  return [x*.047,(y*.047)-.08];
+}
+const lines=[];
+function addLine(points,color,width=1,glow=0,alpha=1){lines.push({points,color,width,glow,alpha,z:points.reduce((a,p)=>a+p[2],0)/Math.max(1,points.length)})}
+function curve(a,b,c,d,steps=32){const out=[];for(let i=0;i<=steps;i++){const t=i/steps,u=1-t;out.push([u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1],u*u*u*a[2]+3*u*u*t*b[2]+3*u*t*t*c[2]+t*t*t*d[2]])}return out}
+function tube(path,color,radius=.035,detail=8){
+  const rings=[];
+  for(let i=0;i<path.length;i++){
+    const p=path[i],prev=path[Math.max(0,i-1)],next=path[Math.min(path.length-1,i+1)];
+    let dx=next[0]-prev[0],dy=next[1]-prev[1],len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+    const nx=-dy,ny=dx,ring=[];
+    for(let j=0;j<detail;j++){const a=j/detail*Math.PI*2;ring.push([p[0]+nx*Math.cos(a)*radius,p[1]+ny*Math.cos(a)*radius,p[2]+Math.sin(a)*radius*.62])}
+    rings.push(ring);
+  }
+  for(let j=0;j<detail;j++)addLine(rings.map(r=>r[j]),color,.95,7,.83);
+  for(let i=0;i<rings.length;i+=4)addLine([...rings[i],rings[i][0]],color,.75,4,.45);
+  addLine(path,color,1.4,9,.9);
+}
+function ellipsoid(cx,cy,cz,rx,ry,rz,color,alpha=.75){
+  const lon=40,lat=13;
+  for(let v=1;v<lat;v++){
+    const phi=-Math.PI/2+Math.PI*v/lat,pts=[];
+    for(let u=0;u<=lon;u++){const th=u/lon*Math.PI*2;pts.push([cx+rx*Math.cos(phi)*Math.cos(th),cy+ry*Math.sin(phi),cz+rz*Math.cos(phi)*Math.sin(th)])}
+    addLine(pts,color,.8,5,alpha*.58);
+  }
+  for(let u=0;u<lon;u+=3){const th=u/lon*Math.PI*2,pts=[];for(let v=0;v<=lat;v++){const phi=-Math.PI/2+Math.PI*v/lat;pts.push([cx+rx*Math.cos(phi)*Math.cos(th),cy+ry*Math.sin(phi),cz+rz*Math.cos(phi)*Math.sin(th)])}addLine(pts,color,.75,4,alpha*.55)}
+}
+function makeHeartMesh(){
+  const aqua='rgba(96,222,245,.72)',rose='rgba(234,118,205,.76)',ice='rgba(197,226,255,.35)';
+  // Hacimli, yarı saydam kalp yüzeyi: radyal tel kafes ve çevre konturu.
+  for(let ring=1;ring<=12;ring++){
+    const r=ring/12,pts=[];
+    for(let j=0;j<=100;j++){const [x,y]=heartOutline(j/100*Math.PI*2);pts.push([x*r,y*r+.02,.08+.31*Math.sqrt(Math.max(0,1-r*r))])}
+    addLine(pts,'rgba(130,183,235,'+(0.22+0.035*ring)+')',.85,5,.86);
+  }
+  for(let j=0;j<64;j+=2){const t=j/64*Math.PI*2,[bx,by]=heartOutline(t),pts=[];for(let k=1;k<=12;k++){const r=k/12;pts.push([bx*r,by*r+.02,.08+.31*Math.sqrt(Math.max(0,1-r*r))])}addLine(pts,j%4===0?aqua:ice,.8,4,.78)}
+  const outline=[];for(let j=0;j<=100;j++){const [x,y]=heartOutline(j/100*Math.PI*2);outline.push([x,y+.02,.09])}addLine(outline,'rgba(197,226,255,.9)',1.4,11,.96);
+  // Dört ana odacık; ayrı renkler sadece temsili görselleştirmedir.
+  ellipsoid(-.22,.37,.34,.23,.22,.12,'rgba(99,216,246,.8)',.9);
+  ellipsoid(.22,.37,.31,.23,.22,.12,'rgba(176,142,244,.82)',.9);
+  ellipsoid(-.22,-.24,.37,.28,.39,.145,'rgba(86,206,241,.83)',.92);
+  ellipsoid(.22,-.24,.37,.28,.39,.145,'rgba(234,108,194,.84)',.92);
+  // Odacık sınırları ve septum çizgisi.
+  addLine([[-.02,.5,.49],[-.04,.22,.52],[-.02,-.1,.55],[0,-.43,.49],[.02,-.75,.32]],'rgba(215,224,255,.66)',1,8,.85);
+  addLine([[-.48,.1,.34],[-.31,.03,.48],[-.1,-.08,.52],[.1,-.08,.52],[.32,.05,.43],[.48,.16,.31]],'rgba(157,188,255,.5)',.9,6,.72);
+  // Aort yayı ve üst dalları.
+  tube(curve([.03,.42,.24],[.04,.83,.2],[.48,.99,.12],[.52,.57,.1],34),'rgba(181,143,255,.88)',.085,10);
+  tube(curve([.18,.82,.18],[.14,1.02,.17],[.18,1.16,.13],[.23,1.25,.1],17),'rgba(200,163,255,.9)',.045,8);
+  tube(curve([.30,.91,.15],[.35,1.12,.13],[.42,1.15,.11],[.47,1.27,.08],17),'rgba(198,145,248,.88)',.043,8);
+  tube(curve([.43,.86,.13],[.54,1.02,.1],[.61,1.08,.08],[.68,1.18,.06],17),'rgba(184,139,240,.88)',.04,8);
+  // Pulmoner arter ve dallanma.
+  tube(curve([-.06,.42,.27],[-.25,.65,.2],[-.48,.65,.12],[-.51,.93,.08],26),'rgba(93,213,244,.92)',.07,10);
+  tube(curve([-.37,.68,.16],[-.47,.84,.1],[-.57,.93,.07],[-.65,1.02,.04],16),'rgba(105,226,246,.88)',.035,8);
+  tube(curve([-.31,.69,.15],[-.22,.88,.12],[-.24,1.0,.08],[-.27,1.12,.05],16),'rgba(123,220,247,.88)',.034,8);
+  // Üst ve alt ana toplardamarlar.
+  tube(curve([-.31,.45,-.01],[-.38,.77,-.06],[-.35,1.0,-.04],[-.32,1.2,-.02],22),'rgba(91,181,225,.72)',.055,8);
+  tube(curve([-.13,-.32,.17],[-.2,-.64,.13],[-.18,-.9,.08],[-.13,-1.0,.04],18),'rgba(134,190,247,.66)',.04,8);
+  // Kalp yüzeyine yayılan ince koroner damar/kılcal ağ.
+  for(let n=0;n<19;n++){
+    const x0=-.42+(n%7)*.13,y0=.38-Math.floor(n/7)*.36,z0=.49;
+    const dir=(n%2?1:-1),pts=[[x0,y0,z0]];
+    let x=x0,y=y0;
+    for(let k=0;k<7;k++){x+=dir*(.025+((n+k)%3)*.008);y-=.045+((n*3+k)%3)*.012;pts.push([x,y,z0-.025*Math.sin(k*.8)])}
+    addLine(pts,n%2?'rgba(236,120,205,.74)':'rgba(115,216,245,.76)',.68,4,.78);
+    const fork=pts.slice(-3);addLine([fork[0],[fork[0][0]+dir*.09,fork[0][1]-.07,fork[0][2]+.015],[fork[1][0]+dir*.16,fork[1][1]-.13,fork[1][2]]],'rgba(221,147,232,.56)',.55,3,.65);
+    addLine([fork[1],[fork[1][0]-dir*.08,fork[1][1]-.08,fork[1][2]-.02],[fork[2][0]-dir*.14,fork[2][1]-.14,fork[2][2]]],'rgba(126,211,246,.58)',.55,3,.65);
+  }
+}
+function buildScene(){lines.length=0;makeHeartMesh()}
+function drawGrid(){
+  const y=-1.12;
+  for(let i=-6;i<=6;i++){const x=i*.23;addLine([[x,y,-1.2],[x,y,1.2]],'rgba(102,147,193,.11)',.55,0,.8)}
+  for(let i=0;i<9;i++){const z=-1.05+i*.27;addLine([[-1.45,y,z],[1.45,y,z]],'rgba(102,147,193,.12)',.55,0,.8)}
+}
+function path2d(points,color,width,glow,alpha=1){
+  if(points.length<2)return;ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor=color;ctx.shadowBlur=glow;ctx.stroke();ctx.restore();
+}
+function drawEKG(x0,x1,y,color,phase){
+  const pts=[];for(let x=x0;x<=x1;x+=2){const t=(x-x0)/Math.max(1,x1-x0)*3+phase;let v=0;const p=t%1;if(p>.32&&p<.37)v=-Math.sin((p-.32)/.05*Math.PI)*.12;if(p>.42&&p<.46)v=Math.sin((p-.42)/.04*Math.PI)*.62;if(p>.46&&p<.51)v=-Math.sin((p-.46)/.05*Math.PI)*.2;if(p>.68&&p<.87)v=Math.sin((p-.68)/.19*Math.PI)*.1;pts.push({x:x,y:y-v*38})}path2d(pts,color,1.25,8,.78)
+}
+function drawBackground(){
+  const glow=ctx.createRadialGradient(viewW*.5,viewH*.46,8,viewW*.5,viewH*.48,viewW*.48);glow.addColorStop(0,'rgba(53,85,133,.18)');glow.addColorStop(.58,'rgba(30,50,82,.08)');glow.addColorStop(1,'rgba(4,8,15,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,viewW,viewH);
+  // Zemin perspektif ızgarası.
+  ctx.save();ctx.strokeStyle='rgba(107,142,187,.12)';ctx.lineWidth=.6;
+  const horizon=viewH*.69;for(let i=0;i<13;i++){const y=horizon+Math.pow(i/12,1.65)*viewH*.34;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(viewW,y);ctx.stroke()}
+  for(let i=-7;i<=7;i++){const bottom=viewW*.5+i*viewW*.085;ctx.beginPath();ctx.moveTo(viewW*.5+(bottom-viewW*.5)*.08,horizon);ctx.lineTo(bottom,viewH);ctx.stroke()}ctx.restore();
+  const waves=[];for(let r=0;r<5;r++){const pts=[];for(let j=0;j<=80;j++){const x=j/80*viewW,y=viewH*.78+r*5+Math.sin(j*.13+frame*.012+r*.8)*(5+r*1.7);pts.push({x,y})}waves.push(pts)}waves.forEach((p,i)=>path2d(p,i%2?'rgba(133,116,231,.2)':'rgba(63,194,229,.19)',1,7,.8));
+  drawEKG(0,viewW*.26,viewH*.37,'rgba(91,216,241,.68)',frame*.003);drawEKG(viewW*.74,viewW,viewH*.37,'rgba(168,137,239,.7)',frame*.003+1.4);
+}
+function render(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  dpr=Math.min(window.devicePixelRatio||1,1.65);viewW=w;viewH=h;
+  const cw=Math.floor(w*dpr),ch=Math.floor(h*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);drawBackground();
+  const pulse=valid?1+Math.sin(frame*.08)*.012:1;
+  ctx.save();ctx.translate(w*.5,h*.52);ctx.scale(pulse,pulse);ctx.translate(-w*.5,-h*.52);
+  const projected=lines.map(line=>({line,pts:line.points.map(project)})).sort((a,b)=>a.line.z-b.line.z);
+  for(const item of projected){path2d(item.pts,item.line.color,item.line.width,item.line.glow,item.line.alpha)}
+  // Kalbin çevresinde ince holografik radar halkaları.
+  ctx.save();ctx.translate(w*.5,h*.53);for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(0,0,Math.min(w,h)*(.22+i*.055),Math.min(w,h)*(.29+i*.06),-.1,0,Math.PI*2);ctx.strokeStyle=i%2?'rgba(144,123,230,.13)':'rgba(79,196,229,.14)';ctx.lineWidth=.7;ctx.stroke()}ctx.restore();ctx.restore();
+}
+function loop(ts){
+  if(!lastTime)lastTime=ts;const dt=Math.min(40,ts-lastTime);lastTime=ts;
+  if(autoRotate&&!drag&&!reduceMotion)yaw+=dt*.00017;
+  frame++;render();requestAnimationFrame(loop);
+}
+function updateTelemetry(data){
+  const raw=data&&data.bpm;const parsed=raw===null||raw===undefined?NaN:Number(raw);
+  valid=!!(data&&data.valid&&Number.isFinite(parsed)&&parsed>=25&&parsed<=240);bpm=valid?parsed:null;source=String((data&&data.source)||'VERİ BEKLENİYOR');
+  const frequency=data&&data.frequency!==null&&data.frequency!==undefined&&Number.isFinite(Number(data.frequency))?Number(data.frequency):null;
+  const signal=String((data&&data.signal_status)||'Bekleniyor').slice(0,80);
+  const isTest=source.includes('TEST');
+  document.getElementById('sourceStatus').className='status '+(isTest?'test':source.includes('CANLI')?'live':'');
+  document.querySelector('#sourceStatus span').textContent=source;
+  document.getElementById('hudBpm').textContent=valid?bpm.toFixed(1)+' BPM':'N/A';
+  document.getElementById('tileBpm').textContent=valid?bpm.toFixed(1)+' BPM':'N/A';
+  document.getElementById('hudSource').textContent=source;
+  document.getElementById('tileRhythm').textContent=valid?'ÖLÇÜM VAR':'N/A';
+  document.getElementById('tileSignal').textContent=signal.toLocaleUpperCase('tr-TR');
+  document.getElementById('hudSignal').textContent=signal.toLocaleUpperCase('tr-TR');
+  document.getElementById('hudFrequency').textContent=frequency!==null?frequency+' Hz':'N/A';
+  document.getElementById('tileFrequency').textContent=frequency!==null?frequency+' Hz':'N/A';
+}
+function render(argsIn){args=argsIn||{};updateTelemetry(args.data||{});setHeight(window.innerWidth<700?535:600)}
+let pointers=new Map();
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={x:e.clientX,y:e.clientY,yaw,pitch};lastPointer={distance:null};stage.classList.add('dragging');autoRotate=false});
+stage.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId)||!drag)return;
+  const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1){yaw+=(e.clientX-old.x)*.009;pitch=clamp(pitch+(e.clientY-old.y)*.008,-1.15,1.15)}
+  else if(pointers.size===2){const pair=[...pointers.values()],dist=Math.hypot(pair[0].x-pair[1].x,pair[0].y-pair[1].y);if(lastPointer.distance!==null)zoom=clamp(zoom+(dist-lastPointer.distance)*.003,.72,1.55);lastPointer.distance=dist}
+});
+function endPointer(e){pointers.delete(e.pointerId);if(!pointers.size){drag=null;lastPointer=null;stage.classList.remove('dragging');if(!reduceMotion)setTimeout(()=>{if(!pointers.size)autoRotate=true},1800)}}
+stage.addEventListener('pointerup',endPointer);stage.addEventListener('pointercancel',endPointer);stage.addEventListener('lostpointercapture',endPointer);
+stage.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.72,1.55)},{passive:false});
+stage.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw-=.12;else if(e.key==='ArrowRight')yaw+=.12;else if(e.key==='ArrowUp')pitch=clamp(pitch-.1,-1.15,1.15);else if(e.key==='ArrowDown')pitch=clamp(pitch+.1,-1.15,1.15);else if(e.key==='+'||e.key==='=')zoom=clamp(zoom+.08,.72,1.55);else if(e.key==='-')zoom=clamp(zoom-.08,.72,1.55);else return;e.preventDefault()});
+window.addEventListener('resize',()=>setHeight(window.innerWidth<700?535:600));
+window.addEventListener('message',event=>{const data=event.data;if(!data||data.type!=='streamlit:render')return;render(data.args||{});});
+buildScene();
+window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:componentReady',apiVersion:1},'*');
+setHeight(600);requestAnimationFrame(loop);
+</script>
+</body>
+</html>
